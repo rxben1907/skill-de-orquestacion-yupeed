@@ -1,11 +1,12 @@
 # Skill de orquestación Yupeed
 
-Skill para Claude Code que reparte el trabajo entre modelos: Opus dirige y revisa, Sonnet escribe el código y Haiku lee y explora.
+Skill para Claude Code que reparte el trabajo entre modelos: Opus dirige y revisa, Codex o Sonnet escribe el código (tú eliges) y Haiku lee y explora.
 
 | Agente | Modelo | Qué hace |
 |---|---|---|
 | `Explore` | Haiku | Busca y lee archivos. Reemplaza al `Explore` de fábrica, que usa tu modelo principal |
-| `programador` | Sonnet | Implementa tareas ya definidas |
+| `codex.sh` | El configurado en Codex | Implementa tareas ya definidas |
+| `programador` | Sonnet | Lo mismo, si eliges Sonnet |
 | `revisor` | Opus | Diagnostica lo difícil y hace la revisión final |
 
 ## Instalar en Claude Code (macOS o Linux)
@@ -23,6 +24,17 @@ No reemplaza archivos tuyos que sean distintos: los omite y te avisa.
 - la carpeta `orquestacion-yupeed` dentro de `skills\`
 - los tres archivos de `orquestacion-yupeed\agentes` dentro de `agents\`
 
+## Conectar Codex (opcional)
+
+Solo hace falta si quieres elegir Codex; con Sonnet no necesitas nada más. En Mac basta una de estas dos opciones:
+
+- la app de ChatGPT instalada, con la sesión iniciada en Codex (ya incluye el comando)
+- el comando `codex` instalado en la terminal, con la sesión iniciada mediante `codex login`
+
+En Linux usa la segunda. En Windows no está probado.
+
+El uso cuenta en tu cuenta de ChatGPT, y el código que Codex lee se envía a OpenAI. Trabaja sin internet y solo escribe en la carpeta del proyecto y en las temporales.
+
 ## Instalar en claude.ai
 
 Sube `orquestacion-yupeed.zip` en la sección de skills de la configuración de tu cuenta. En el chat no hay agentes, así que Claude aplica el método pero hace todo el trabajo él mismo. El reparto entre modelos solo funciona en Claude Code.
@@ -35,6 +47,8 @@ Sube `orquestacion-yupeed.zip` en la sección de skills de la configuración de 
 ```
 /orquestacion-yupeed Crea un punto de venta básico con inventario y ventas.
 ```
+
+Al empezar te pregunta si el código lo escribe Codex o Sonnet. Si ya lo dices en el pedido (por ejemplo, «con Sonnet»), no pregunta.
 
 ## Consejos
 
