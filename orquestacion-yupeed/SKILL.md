@@ -1,6 +1,16 @@
 ---
 name: orquestacion-yupeed
 description: Reparte trabajo entre Opus, Codex (o Sonnet) y Haiku para ahorrar tokens sin perder calidad. Úsala al implementar un plan de varios pasos, explorar un proyecto grande, revisar muchos archivos o reportes, desarrollar un sistema de Yupeed, o cuando el usuario pida orquestar o delegar.
+hooks:
+  StopFailure:
+    - matcher: "rate_limit"
+      hooks:
+        - type: command
+          command: 'f="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/orquestacion-yupeed/relevo.sh"; [ ! -f "$f" ] || sh "$f" aviso-limite'
+  UserPromptSubmit:
+    - hooks:
+        - type: command
+          command: 'f="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/orquestacion-yupeed/relevo.sh"; [ ! -f "$f" ] || sh "$f" aviso-mensaje'
 ---
 # Orquestación Yupeed
 
@@ -8,9 +18,10 @@ Tú diriges: entiendes, planificas, decides y verificas. Los agentes ejecutan.
 
 ## Primero: pregunta quién escribe el código
 Al activarse esta skill, antes de explorar, planificar o delegar:
-1. Ejecuta `sh <carpeta de esta skill>/codex.sh --disponible`.
+1. Ejecuta `sh "${CLAUDE_SKILL_DIR}/codex.sh" --disponible`.
 2. Pregunta con `AskUserQuestion`: «¿Con quién trabajamos el código?», con las opciones **Codex** (gasta tu cuota de ChatGPT; el código se envía a OpenAI) y **Sonnet** (gasta tu cuota de Claude). Si Codex no está disponible, dilo en su opción, con el motivo.
 3. Espera la respuesta y mantén esa elección toda la sesión, salvo que el usuario la cambie.
+4. Si Codex está disponible, di después de la respuesta, en una línea y sin preguntar: «Si se acaba tu límite de Claude, Codex continuará la tarea; di "sin relevo" si no lo quieres».
 
 No preguntes si el usuario ya lo dijo al llamar la skill o ya eligió en esta sesión. Si elige Codex y no está disponible, explica cómo conectarlo (app de ChatGPT con la sesión iniciada, o `codex login`) y ofrece seguir con Sonnet.
 
@@ -58,11 +69,12 @@ Terminado cuando: comando o condición comprobable.
 Guarda el encargo en un archivo temporal, fuera del proyecto, y ejecuta con Bash en segundo plano:
 
 ```
-sh <carpeta de esta skill>/codex.sh <carpeta del proyecto> <encargo.md>
+sh "${CLAUDE_SKILL_DIR}/codex.sh" <carpeta del proyecto> <encargo.md> ${CLAUDE_SESSION_ID}
 ```
 
 - Añade al encargo: «No hagas commit, push ni despliegues. Si falta una decisión de diseño, detente y dilo. Responde en máximo 20 líneas: archivos cambiados, prueba ejecutada y su resultado, pendientes».
-- Para corregir, repite el comando con un encargo nuevo y el ID de «Sesión» que mostró, como tercer argumento.
+- La conversación se ve en la app de Codex con el mismo nombre que esta sesión. Para corregir o continuar, repite el comando con un encargo nuevo: sigue en la misma conversación.
+- Solo puede haber un Codex a la vez por carpeta.
 - Trabaja encerrado en la carpeta del proyecto y sin internet: instala tú antes las dependencias. No amplíes sus permisos.
 - El código que lee se envía a OpenAI. No pongas claves en el encargo; si el proyecto tiene secretos o datos reales de clientes, avisa y pregunta antes de la primera vez.
 - Si sale con código 3 o se agota su cuota, dilo y pregunta si sigues con Sonnet.
@@ -75,7 +87,27 @@ sh <carpeta de esta skill>/codex.sh <carpeta del proyecto> <encargo.md>
 5. Si toca dinero, stock, permisos o datos que no se pueden rehacer, pasa siempre por `revisor`, aunque las pruebas pasen. Pídele fallos de red, reintentos y datos desactualizados. Junta sus hallazgos con los tuyos en un solo encargo de corrección.
 6. Si falla: corrige el encargo y reintenta una vez. Si vuelve a fallar, sube de nivel: de Haiku a Sonnet; de Codex o Sonnet a Opus.
 
-## 6. Sistemas personalizados de Yupeed
+## 6. Relevo si se acaba el límite de Claude
+Cuando se agota el límite ya no puedes hacer nada, así que déjalo preparado antes. Salvo que el usuario diga «sin relevo» o Codex no esté disponible, guarda este resumen al aprobarse el plan y actualízalo al terminar cada paso y antes de cada tarea larga:
+
+```
+sh "${CLAUDE_SKILL_DIR}/relevo.sh" guardar ${CLAUDE_SESSION_ID} <carpeta del proyecto> <<'FIN'
+Objetivo: una frase.
+Decisiones tomadas: ...
+Hecho: ...
+Pendiente, en orden: pasos con archivos y criterio de terminado.
+No toques: ...
+Esperar al usuario antes de: despliegues, aprobaciones, compras...
+FIN
+```
+
+- Sin claves ni datos reales de clientes: se envía a OpenAI, igual que el código que Codex lea.
+- Si salta el límite y Codex tiene cuota, continúa solo. Con el siguiente mensaje del usuario recibirás un aviso con su informe.
+- Si el aviso dice que sigue trabajando, no edites el proyecto: ejecuta `sh "${CLAUDE_SKILL_DIR}/relevo.sh" esperar ${CLAUDE_SESSION_ID}` en segundo plano. Para pararlo si el usuario lo pide, `detener` en lugar de `esperar`.
+- Al volver, el trabajo de Codex no está verificado: mira el diff, ejecuta las pruebas, aplica la sección 5 y cuéntale al usuario qué hizo. Después guarda el resumen actualizado y sigue.
+- Al cerrar la tarea, usa `quitar` con el mismo ID.
+
+## 7. Sistemas personalizados de Yupeed
 Si está activa la skill de sistemas personalizados, sus pasos, su orden y sus puntos de detención mandan. Esta solo decide quién ejecuta:
 
 | Rol de esa skill | Quién |
@@ -87,5 +119,5 @@ Si está activa la skill de sistemas personalizados, sus pasos, su orden y sus p
 
 Ningún agente aprueba, despliega ni se salta un punto de detención.
 
-## 7. Cierre
+## 8. Cierre
 Informa en pocas líneas: qué quedó hecho, qué comprobaste tú, qué falta y qué agentes usaste.

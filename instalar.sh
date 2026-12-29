@@ -17,7 +17,9 @@ copiar() {
 }
 
 copiar "$origen/SKILL.md" "$destino/skills/orquestacion-yupeed/SKILL.md"
-copiar "$origen/codex.sh" "$destino/skills/orquestacion-yupeed/codex.sh"
+for archivo in codex.sh codex_app.py relevo.sh; do
+  copiar "$origen/$archivo" "$destino/skills/orquestacion-yupeed/$archivo"
+done
 for agente in explore programador revisor; do
   copiar "$origen/agentes/$agente.md" "$destino/skills/orquestacion-yupeed/agentes/$agente.md"
   copiar "$origen/agentes/$agente.md" "$destino/agents/$agente.md"
